@@ -2,7 +2,7 @@
 
 Buscador de videos estilo Google, con botón de **guardar** en cada resultado.
 
-- Busca en toda la web con Google Programmable Search (API Custom Search).
+- Busca videos con resultados de Google a través de Serper (serper.dev).
 - Guarda enlaces en tu navegador (localStorage); filtra, exporta a JSON o vacía la lista.
 - Reproduce YouTube con el reproductor embebido oficial y archivos de video directos con `<video>`.
 - **Descarga** solo cuando el resultado es un archivo de video directo (.mp4, .webm…) y no es de YouTube, Facebook, Instagram, TikTok, etc.
@@ -13,12 +13,11 @@ Abre `index.html` en el navegador. Sin claves funciona en **modo demo**.
 
 ## Búsqueda real
 
-1. Crea un buscador en https://programmablesearchengine.google.com/ con "Buscar en toda la web".
-2. Copia su ID (`cx`).
-3. Crea una API key de *Custom Search API* en Google Cloud (100 consultas gratis al día).
-4. En la página, pulsa ⚙ Configuración y pega ambos valores. Quedan solo en tu navegador.
+1. Crea una cuenta en https://serper.dev y copia tu API key.
+2. En la página, pulsa ⚙ Configuración y pégala. Queda solo en tu navegador (localStorage).
+3. **Nunca** escribas la key dentro del código ni la subas a GitHub.
 
-> Para publicar en GitHub Pages sin que cada persona ponga su propia clave, restringe la key por dominio (HTTP referrer) o usa un pequeño servidor intermedio.
+> Si publicas Buscathor para otras personas, pon un pequeño servidor intermedio (por ejemplo Cloudflare Workers) que guarde la clave.
 
 ## Publicar en GitHub Pages
 

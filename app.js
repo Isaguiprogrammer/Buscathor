@@ -30,7 +30,7 @@ function save(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* sin espacio o bloqueado */ }
 }
 let saved = load(STORE_SAVED, []);
-let cfg = load(STORE_CFG, { key: "", cx: "" });
+let cfg = load(STORE_CFG, { key: "" });
 let state = { q: "", start: 1, items: [], total: 0 };
 
 /* ---------- utilidades ---------- */
@@ -59,18 +59,17 @@ function youtubeId(url) {
   return null;
 }
 
-/* Normaliza un resultado de la API de Google a nuestro formato */
-function fromGoogle(it) {
-  const pm = it.pagemap || {};
-  const vo = (pm.videoobject || [])[0] || {};
+/* Normaliza un resultado de video de Serper (resultados de Google) a nuestro formato */
+function fromSerper(it) {
   const link = safeUrl(it.link);
   const yt = youtubeId(link);
-  let thumb = (pm.cse_thumbnail || [])[0]?.src || (pm.cse_image || [])[0]?.src || vo.thumbnailurl || "";
+  let thumb = it.imageUrl || "";
   if (yt) thumb = `https://i.ytimg.com/vi/${encodeURIComponent(yt)}/hqdefault.jpg`;
-  const fileUrl = [vo.contenturl, link].map(safeUrl).find((u) => u && DIRECT_FILE.test(u)) || "";
+  const meta = [it.channel, it.source, it.duration, it.date].filter(Boolean).join(" · ");
+  const fileUrl = DIRECT_FILE.test(link) ? link : "";
   return {
     id: link, url: link, title: it.title || link,
-    snippet: it.snippet || "", thumb: safeUrl(thumb), file: fileUrl,
+    snippet: [it.snippet, meta].filter(Boolean).join(" — "), thumb: safeUrl(thumb), file: fileUrl,
   };
 }
 
@@ -102,34 +101,35 @@ async function search(q, start = 1) {
   $("#pager").hidden = true;
   setCompact();
 
-  if (!cfg.key || !cfg.cx) {
-    status.textContent = `Modo demo: resultados de ejemplo para “${q}”. Configura tu API key para buscar de verdad.`;
+  if (!cfg.key) {
+    status.textContent = `Modo demo: resultados de ejemplo para “${q}”. Configura tu API key de Serper para buscar de verdad.`;
     state.items = DEMO;
     renderResults();
     return;
   }
 
   status.textContent = "Buscando…";
+  const pageNum = Math.floor((start - 1) / PAGE_SIZE) + 1;
   try {
-    const url = new URL("https://www.googleapis.com/customsearch/v1");
-    url.search = new URLSearchParams({
-      key: cfg.key, cx: cfg.cx, q: q + " video", num: String(PAGE_SIZE), start: String(start), safe: "active",
+    const res = await fetch("https://google.serper.dev/videos", {
+      method: "POST",
+      headers: { "X-API-KEY": cfg.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ q, num: PAGE_SIZE, page: pageNum, hl: "es" }),
     });
-    const res = await fetch(url);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.error?.message || `Error ${res.status}`);
-    state.items = (data.items || []).map(fromGoogle).filter((x) => x.url);
-    state.total = Number(data.searchInformation?.totalResults || 0);
-    status.textContent = state.items.length
-      ? `Cerca de ${state.total.toLocaleString("es")} resultados`
-      : "Sin resultados.";
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || `Error ${res.status}`);
+    state.items = (data.videos || []).map(fromSerper).filter((x) => x.url);
+    status.textContent = state.items.length ? `Resultados de video para “${q}”` : "Sin resultados.";
     renderResults();
     $("#pager").hidden = false;
-    $("#prev").disabled = start <= 1;
-    $("#next").disabled = !data.queries?.nextPage;
-    $("#page-label").textContent = `Página ${Math.floor((start - 1) / PAGE_SIZE) + 1}`;
+    $("#prev").disabled = pageNum <= 1;
+    $("#next").disabled = state.items.length < PAGE_SIZE;
+    $("#page-label").textContent = `Página ${pageNum}`;
   } catch (e) {
-    status.textContent = "No se pudo buscar: " + e.message;
+    const blocked = e instanceof TypeError; // fallo de red o CORS
+    status.textContent = "No se pudo buscar: " + (blocked
+      ? "el navegador no pudo conectar con Serper (puede ser un bloqueo CORS, una extensión o falta de internet)."
+      : e.message);
   }
 }
 
@@ -258,18 +258,17 @@ $("#btn-export").onclick = () => {
 
 /* ---------- configuración ---------- */
 function updateModeNote() {
-  $("#mode-note").textContent = cfg.key && cfg.cx
-    ? "Búsqueda web activa (Google)."
-    : "Modo demo: añade tu API key en ⚙ Configuración para buscar en toda la web.";
+  $("#mode-note").textContent = cfg.key
+    ? "Búsqueda activa (resultados de Google vía Serper)."
+    : "Modo demo: añade tu API key de Serper en ⚙ Configuración para buscar de verdad.";
 }
 $("#btn-settings").onclick = () => {
   $("#cfg-key").value = cfg.key;
-  $("#cfg-cx").value = cfg.cx;
   $("#settings-dialog").showModal();
 };
 $("#settings-form").addEventListener("submit", (e) => {
   if (e.submitter?.value === "save") {
-    cfg = { key: $("#cfg-key").value.trim(), cx: $("#cfg-cx").value.trim() };
+    cfg = { key: $("#cfg-key").value.trim() };
     save(STORE_CFG, cfg);
     updateModeNote();
   }

@@ -56,12 +56,9 @@
   <dialog id="settings-dialog">
     <form method="dialog" id="settings-form">
       <h2>Configuración</h2>
-      <p class="note">Sin claves, Buscathor funciona en <b>modo demo</b>. Para buscar en toda la web necesitas una clave de la API de Google Custom Search y el ID de un buscador (Programmable Search Engine) con "Buscar en toda la web" activado. Se guardan solo en este navegador.</p>
-      <label>API key de Google
-        <input id="cfg-key" type="password" placeholder="AIza…">
-      </label>
-      <label>ID del buscador (cx)
-        <input id="cfg-cx" type="text" placeholder="0123456789abcdef:xyz">
+      <p class="note">Sin clave, Buscathor funciona en <b>modo demo</b>. Para buscar de verdad pega tu API key de <b>serper.dev</b>. Se guarda solo en este navegador y no se sube a ningún sitio.</p>
+      <label>API key de Serper
+        <input id="cfg-key" type="password" placeholder="Pega aquí tu clave" autocomplete="off">
       </label>
       <div class="row">
         <button value="save" id="cfg-save">Guardar</button>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buscathor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="top" class="home">
+    <div class="topbar">
+      <nav>
+        <button id="tab-search" class="tab active">Buscar</button>
+        <button id="tab-saved" class="tab">Guardados <span id="saved-count">0</span></button>
+      </nav>
+      <button id="btn-settings" class="ghost" title="Configuración">⚙ Configuración</button>
+    </div>
+
+    <div class="brand">
+      <h1 class="logo"><span>B</span><span>u</span><span>s</span><span>c</span><span>a</span><span>t</span><span>h</span><span>o</span><span>r</span></h1>
+      <form id="search-form" autocomplete="off">
+        <input id="q" type="search" placeholder="Busca videos en toda la web…" aria-label="Buscar">
+        <button type="submit">Buscar</button>
+      </form>
+      <p id="mode-note" class="note"></p>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-search">
+      <div id="status" class="status"></div>
+      <div id="results" class="grid"></div>
+      <div class="pager" id="pager" hidden>
+        <button id="prev" class="ghost">← Anterior</button>
+        <span id="page-label"></span>
+        <button id="next" class="ghost">Siguiente →</button>
+      </div>
+    </section>
+
+    <section id="view-saved" hidden>
+      <div class="saved-bar">
+        <input id="saved-filter" type="search" placeholder="Filtrar guardados…">
+        <button id="btn-export" class="ghost">Exportar</button>
+        <button id="btn-clear" class="ghost danger">Vaciar</button>
+      </div>
+      <div id="saved-empty" class="status" hidden>Aún no guardaste nada. Busca algo y pulsa ☆ Guardar.</div>
+      <div id="saved-list" class="grid"></div>
+    </section>
+  </main>
+
+  <dialog id="player-dialog">
+    <button id="player-close" class="ghost">✕ Cerrar</button>
+    <div id="player-body"></div>
+  </dialog>
+
+  <dialog id="settings-dialog">
+    <form method="dialog" id="settings-form">
+      <h2>Configuración</h2>
+      <p class="note">Sin claves, Buscathor funciona en <b>modo demo</b>. Para buscar en toda la web necesitas una clave de la API de Google Custom Search y el ID de un buscador (Programmable Search Engine) con "Buscar en toda la web" activado. Se guardan solo en este navegador.</p>
+      <label>API key de Google
+        <input id="cfg-key" type="password" placeholder="AIza…">
+      </label>
+      <label>ID del buscador (cx)
+        <input id="cfg-cx" type="text" placeholder="0123456789abcdef:xyz">
+      </label>
+      <div class="row">
+        <button value="save" id="cfg-save">Guardar</button>
+        <button value="cancel" class="ghost" formnovalidate>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer>
+    Buscathor · Las descargas solo se ofrecen para archivos de video directos y fuentes libres. Respeta los derechos de autor.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

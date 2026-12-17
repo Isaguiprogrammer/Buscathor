@@ -65,6 +65,8 @@ function fromSerper(it) {
   const yt = youtubeId(link);
   let thumb = it.imageUrl || "";
   if (yt) thumb = `https://i.ytimg.com/vi/${encodeURIComponent(yt)}/hqdefault.jpg`;
+  const dm = link.match(/dailymotion\.com\/video\/([a-z0-9]+)/i);
+  if (!thumb && dm) thumb = `https://www.dailymotion.com/thumbnail/video/${dm[1]}`;
   const meta = [it.channel, it.source, it.duration, it.date].filter(Boolean).join(" · ");
   const fileUrl = DIRECT_FILE.test(link) ? link : "";
   return {
@@ -144,14 +146,48 @@ function canDownload(item) {
   return true;
 }
 
+/* ---------- miniaturas (con alternativas en cadena) ----------
+   1) imagen que trae el resultado (sin enviar "referrer", para evitar bloqueos de hotlink)
+   2) si es un archivo de video directo: primer fotograma del propio video
+   3) cuadro con el logo y el nombre del sitio (nunca queda vacío) */
+function placeholderHTML(item) {
+  const host = hostOf(item.url) || "video";
+  const fav = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+  return `<span class="ph"><img class="fav" src="${esc(fav)}" alt="" width="40" height="40" referrerpolicy="no-referrer"><b>${esc(host)}</b></span>`;
+}
+function frameHTML(item) {
+  return `<video class="th" muted playsinline preload="metadata" src="${esc(item.file)}#t=0.5"></video>`;
+}
+function thumbHTML(item) {
+  if (item.thumb) return `<img class="th" src="${esc(item.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+  if (item.file) return frameHTML(item);
+  return placeholderHTML(item);
+}
+function itemOfCard(card) {
+  const idx = Number(card.dataset.i);
+  return card.dataset.scope === "s" ? saved[idx] : state.items[idx];
+}
+// Los eventos "error" no suben por el DOM: se escuchan en la fase de captura
+document.addEventListener("error", (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLElement)) return;
+  if (el.classList.contains("fav")) { el.style.display = "none"; return; }
+  if (!el.classList.contains("th")) return;
+  const card = el.closest(".card");
+  const item = card && itemOfCard(card);
+  if (!item) return;
+  // imagen rota -> intenta fotograma del video; si ya era video (o no hay archivo) -> cuadro de sitio
+  el.outerHTML = el.tagName === "IMG" && item.file ? frameHTML(item) : placeholderHTML(item);
+}, true);
+
 function cardHTML(item, idx, scope) {
   const host = hostOf(item.url);
   const free = canDownload(item) && (hostMatches(host, FREE_HOSTS) || hostMatches(hostOf(item.file), FREE_HOSTS));
-  const thumbStyle = item.thumb ? `style="background-image:url('${esc(item.thumb)}')"` : "";
   const on = isSaved(item.id);
   return `
   <article class="card" data-scope="${scope}" data-i="${idx}">
-    <button class="thumb ${item.thumb ? "" : "nothumb"}" ${thumbStyle} data-act="play" aria-label="Reproducir">
+    <button class="thumb" data-act="play" aria-label="Reproducir">
+      ${thumbHTML(item)}
       <span class="play">▶</span>
     </button>
     <div class="info">
@@ -203,8 +239,7 @@ function onCardClick(e) {
   const btn = e.target.closest("[data-act]");
   if (!btn) return;
   const card = btn.closest(".card");
-  const idx = Number(card.dataset.i);
-  const item = card.dataset.scope === "s" ? saved[idx] : state.items[idx];
+  const item = itemOfCard(card);
   if (!item) return;
   if (btn.dataset.act === "play") play(item);
   if (btn.dataset.act === "save") toggleSave(item);
